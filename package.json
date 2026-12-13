@@ -1,0 +1,28 @@
+{
+  "name": "silkplate",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "prebuild": "node scripts/qa/check-assets.mjs && node scripts/qa/check-meta.mjs",
+    "build": "astro build",
+    "postbuild": "pagefind --site dist",
+    "preview": "astro preview",
+    "verify": "npm run build && node scripts/verify.mjs && node scripts/qa/first-load.mjs && node scripts/qa/check-public.mjs",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "astro": "^7.5.0",
+    "pagefind": "^1.6.0"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "playwright": "^1.65.2"
+  }
+}

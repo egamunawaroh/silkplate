@@ -1,0 +1,107 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import WallCard from '../components/WallCard.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../../site.config';
+import { allWalls, homeWalls, inCategory, categoryOf, kb, plural, sharedDims, plateNo, plateNote } from '../lib/walls';
+
+const all = await allWalls();
+const picked = await homeWalls();
+const [feat, lead, ...rest] = picked;
+const dims = await sharedDims();
+// Tiap chapter membawa satu plate sampul: featured terkecil di kategori itu, bila tidak ada, yang terbaru.
+const cats = await Promise.all(site.categories.map(async (c) => {
+  const list = await inCategory(c.slug);
+  const cover = [...list].sort((a, b) => (a.data.featured ?? 99) - (b.data.featured ?? 99))[0];
+  return { ...c, count: list.length, cover };
+}));
+const featCat = feat ? categoryOf(feat.data.category) : null;
+const fileName = feat ? `${site.name.toLowerCase().replace(/\s+/g, '-')}-${feat.id}.${feat.data.format}` : '';
+const chapterWord = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][cats.length] ?? String(cats.length);
+---
+<Base
+  title={`${site.name} · AI phone wallpapers, 9:16, free to download`}
+  description={`${all.length} AI-generated phone wallpapers${dims ? `, ${dims}` : ''}, strict 9:16. Free for personal use, no account.`}
+  image={feat ? feat.data.cover.src : undefined}
+>
+  {!feat ? (
+    <section class="wrap notfound">
+      <h1 class="h2">An after-hours archive of phone wallpapers.</h1>
+      <p class="lead">The archive is empty right now. New wallpapers appear here as soon as they are published.</p>
+    </section>
+  ) : (
+    <section class="wrap hero" aria-labelledby="h-home">
+      <div class="hero-copy">
+        <p class="kick">{plural(all.length, 'plate')} · 9:16 · AI-generated</p>
+        <h1 id="h-home" class="hero-h1">An <em>after-hours</em> archive of phone wallpapers.</h1>
+        <p class="hero-lede">{plural(all.length, 'AI-generated wallpaper')} in {chapterWord.toLowerCase()} chapters. Free for personal use, no account.</p>
+      </div>
+      <div class="hero-feat">
+        <p class="kick">Featured · {plateNo(feat)}</p>
+        <h2 class="feat-ttl">{feat.data.title}</h2>
+        <p class="note">{plateNote(feat)}</p>
+        <p class="note">{featCat!.title} · <time datetime={feat.data.date.toISOString()}>{feat.data.date.toISOString().slice(0, 10)}</time></p>
+      </div>
+      <div class="hero-act">
+        <a class="cta" data-primary-cta href={feat.data.cover.src} download={fileName} aria-label={`Download wallpaper: ${feat.data.title}, ${feat.data.width} x ${feat.data.height} px, ${feat.data.format.toUpperCase()}`}>
+          <Icon name="download" /><span>Download wallpaper</span>
+        </a>
+        <a class="ghost" href={`/wall/${feat.id}/`}>View plate</a>
+        <p class="status">Direct {feat.data.format.toUpperCase()} file. No account, no sign-up.</p>
+      </div>
+      <a class="card blurme hero-plate" href={`/wall/${feat.id}/`} aria-label={`Open the featured plate, ${feat.data.title}`}>
+        <span class="frame" style={`background-color: ${feat.data.palette}`}>
+          <Image class="art" src={feat.data.cover} alt={feat.data.alt} widths={[200, 280, 338, 400, 676]} sizes="(max-width: 759px) 200px, (max-width: 1099px) 280px, 338px" loading="eager" fetchpriority="high" />
+        </span>
+      </a>
+      <p class="hero-side" aria-hidden="true">Plate {plateNo(feat).slice(3)} of {all.length} · {featCat!.title} · {feat.data.width} x {feat.data.height}</p>
+    </section>
+  )}
+
+  {lead && (
+    <section class="wrap sec" aria-labelledby="h-sel">
+      <div class="sec-head">
+        <div>
+          <p class="kick">Selection · {picked.length} of {all.length}</p>
+          <h2 id="h-sel" class="h2">Selected plates</h2>
+        </div>
+        <p class="status" data-discreet-status aria-live="polite"></p>
+      </div>
+      <div class="grid">
+        <WallCard entry={lead} class="lg" max={432} sizes="(max-width: 759px) calc(100vw - 32px), (max-width: 1099px) 46vw, 432px" />
+        {rest.map((e) => <WallCard entry={e} sizes="(max-width: 759px) 46vw, (max-width: 1099px) 22vw, 204px" />)}
+        <div class="note-cell">
+          <p class="kick">Reading a plate note</p>
+          <p class="line">{plateNo(feat)} · {plateNote(feat)}</p>
+          <p class="body">Plate number, pixel dimensions, file weight, format. Every file in the archive is a strict 9:16 {feat.data.format.toUpperCase()} generated with {feat.data.model}.</p>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="wrap sec" aria-labelledby="h-chap">
+    <div class="sec-head">
+      <div>
+        <p class="kick">Index · {plural(all.length, 'wallpaper')}</p>
+        <h2 id="h-chap" class="h2">{chapterWord} chapters</h2>
+      </div>
+    </div>
+    <nav class="chap-grid" aria-labelledby="h-chap">
+      {cats.map((c) => (
+        <a class="chap blurme" href={`/${c.slug}/`}>
+          {c.cover && (
+            <span class="chap-cover" style={`background-color: ${c.cover.data.palette}`}>
+              <Image class="art" src={c.cover.data.cover} alt="" widths={[176, 300, 600]} sizes="(max-width: 759px) 88px, (max-width: 1099px) 46vw, 300px" loading="lazy" decoding="async" />
+            </span>
+          )}
+          <span class="kick">Chapter {c.numeral}</span>
+          <span class="chap-name">{c.title}</span>
+          <span class="count">{plural(c.count, 'wallpaper')}</span>
+          <span class="blurb">{c.blurb}</span>
+          <span class="open">Open {c.title}</span>
+        </a>
+      ))}
+    </nav>
+  </section>
+</Base>

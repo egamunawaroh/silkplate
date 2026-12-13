@@ -1,0 +1,123 @@
+---
+import { site } from '../../site.config';
+import { allWalls, sharedDims, isFilled, plural } from '../lib/walls';
+import serifUrl from '../assets/fonts/bodoni-moda-latin-var.woff2?url';
+import '../styles/global.css';
+interface Props {
+  title: string;
+  description: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  image?: string;
+  /** slug kategori atau 'search' untuk aria-current di nav */
+  current?: string;
+  ogType?: string;
+}
+const { title, description, jsonLd, image, current, ogType = 'website' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
+const ogImage = image ? new URL(image, Astro.site ?? Astro.url).href : undefined;
+const dims = await sharedDims();
+const all = await allWalls();
+const formats = [...new Set(all.map((e) => e.data.format.toUpperCase()))].join(', ');
+const models = [...new Set(all.map((e) => e.data.model))].join(', ');
+const nav = [
+  ...site.categories.map((c) => ({ href: `/${c.slug}/`, label: c.title, key: c.slug })),
+  { href: '/cari/', label: 'Search', key: 'search' },
+];
+const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0f1613" />
+    {site.adult && <meta name="rating" content="adult" />}
+    {/* Discreet diterapkan sebelum cat pertama supaya plate tidak sempat tampil tajam. Bawaan dari `site.discreetByDefault`. */}
+    <script is:inline define:vars={{ dflt: site.discreetByDefault }}>(function () { var v = null; try { v = localStorage.getItem('sp_discreet'); } catch (e) {} if (v === 'on' || (v === null && dflt)) document.documentElement.classList.add('discreet'); })();</script>
+    <noscript><style>[data-discreet-toggle], [data-seg], [data-lock-cap], [data-copy] { display: none !important; }</style></noscript>
+    {isFilled(site.ads.popunderSrc) && <script is:inline data-cfasync="false" defer src={site.ads.popunderSrc}></script>}
+    {site.verify.pinterest && <meta name="p:domain_verify" content={site.verify.pinterest} />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={serifUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    {ld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="shead">
+      <div class="wrap head-row">
+        <a class="brand" href="/" aria-label={`${site.name}, home`}>{site.name}</a>
+        {site.adult && <span class="vol"><span class="sr-only">Adults only, </span>18+</span>}
+        <nav class="nav" aria-label="Archive">
+          {nav.map((n) => <a class="navb" href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+        <button class="disc" type="button" data-discreet-toggle aria-pressed="false"><span class="dot" aria-hidden="true"></span><span>Discreet: <span data-discreet-label>Off</span></span></button>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <div class="foot-id">
+          <p class="mark"><span class="brand">{site.name}</span>{site.adult && <span class="vol"><span class="sr-only">Adults only, </span>18+</span>}</p>
+          <p class="line">AI-generated{site.adult ? ' · 18+' : ''} · Free for personal use. Every subject is fictional; no real person is depicted.</p>
+        </div>
+        <nav aria-label="Colophon">
+          <a class="tlink" href="/tentang/">About</a>
+          <a class="tlink" href="/privasi/">Privacy</a>
+          <a class="tlink" href="/syarat/">Terms</a>
+        </nav>
+        <div class="foot-meta">
+          <p>{[plural(all.length, 'wallpaper'), dims, formats].filter(Boolean).join(' · ')}</p>
+          <p>Generated with {models}</p>
+          {isFilled(site.domain) && <p>{site.domain}</p>}
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Discreet Mode: buram thumbnail, tersimpan di sp_discreet, tetap jalan di memori tab bila storage diblokir atau rusak.
+      const root = document.documentElement;
+      const btn = document.querySelector<HTMLButtonElement>('[data-discreet-toggle]');
+      const label = document.querySelector<HTMLElement>('[data-discreet-label]');
+      const status = document.querySelectorAll<HTMLElement>('[data-discreet-status]');
+      const DEFAULT = document.documentElement.classList.contains('discreet');
+      const stored = () => { try { const v = localStorage.getItem('sp_discreet'); return v === null ? DEFAULT : v === 'on'; } catch { return DEFAULT; } };
+      const apply = (on: boolean) => {
+        root.classList.toggle('discreet', on);
+        btn?.setAttribute('aria-pressed', String(on));
+        if (label) label.textContent = on ? 'On' : 'Off';
+        for (const s of status) s.textContent = on ? 'Discreet is on. Hover, focus or tap a plate to reveal it.' : 'Discreet is off. Plates are shown sharp.';
+        if (!on) for (const c of document.querySelectorAll('.blurme.revealed')) c.classList.remove('revealed');
+      };
+      if (btn) {
+        apply(stored());
+        btn.addEventListener('click', () => {
+          const on = !root.classList.contains('discreet');
+          apply(on);
+          try { localStorage.setItem('sp_discreet', on ? 'on' : 'off'); } catch {}
+        });
+      }
+      // Layar sentuh: tap pertama membuka plate yang buram, tap kedua membuka halamannya.
+      if (matchMedia('(hover: none)').matches) {
+        document.addEventListener('click', (ev) => {
+          const card = (ev.target as Element).closest?.('.blurme');
+          if (!card || !root.classList.contains('discreet') || card.classList.contains('revealed')) return;
+          ev.preventDefault();
+          card.classList.add('revealed');
+        });
+      }
+    </script>
+  </body>
+</html>

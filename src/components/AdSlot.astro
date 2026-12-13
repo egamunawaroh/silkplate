@@ -1,0 +1,38 @@
+---
+// Bingkai iklan tereservasi (README.md, Iklan): min-height tetap, tidak menyerupai tombol unduh.
+// Tanpa unit iklan terisi, bingkai tidak dirender sama sekali. Bila terisi, slot memesan ruang walau iklan gagal dimuat. Skrip jaringan hanya dirender bila sumber unit terisi,
+// di dalam iframe srcdoc agar `atOptions` antar slot tidak saling menimpa.
+import { site } from '../../site.config';
+import { isFilled } from '../lib/walls';
+
+interface Props { zone: 'detail-side' | 'detail-bottom' | 'index-row'; class?: string; }
+const { zone, class: cls = '' } = Astro.props;
+
+const size: Record<Props['zone'], [number, number]> = {
+  'detail-side': [300, 250],
+  'detail-bottom': [320, 50],
+  'index-row': [320, 50],
+};
+const [width, height] = size[zone];
+const src = zone === 'detail-side' ? site.ads.bannerSideSrc : site.ads.bannerSmallSrc;
+const filled = isFilled(src);
+const key = filled ? src.split('/').pop() : '';
+
+const srcdoc = `<!doctype html><html><head><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}iframe{border:0}</style></head><body><script>atOptions={"key":"${key}","format":"iframe","height":${height},"width":${width},"params":{}};<\/script><script data-cfasync="false" src="${src}"><\/script></body></html>`;
+---
+{filled && (
+<aside
+  class:list={['ad', cls]}
+  data-ad-slot={zone}
+  data-ad-state={filled ? 'filled' : 'empty'}
+  data-pagefind-ignore
+  aria-label="Advertisement"
+>
+  <span>Advertisement</span>
+  {filled && (
+    <span class="ad-frame">
+      <iframe title={`Advertisement ${zone}`} width={width} height={height} loading="lazy" scrolling="no" srcdoc={srcdoc}></iframe>
+    </span>
+  )}
+</aside>
+)}

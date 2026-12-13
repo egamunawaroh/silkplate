@@ -1,0 +1,18 @@
+---
+import Legal from '../components/Legal.astro';
+import { site } from '../../site.config';
+import { isFilled } from '../lib/walls';
+---
+<Legal
+  title={`Terms of use · ${site.name}`}
+  description={`How you may use ${site.name} wallpapers: free for personal use, no resale.`}
+  heading="Terms"
+  current="syarat"
+>
+  {site.adult && <p>This site is for visitors aged 18 and over. Some wallpapers show lingerie or partial nudity.</p>}
+  <p>Wallpapers are free for personal use as a phone lock screen or home screen background. You may pin them with a link back to this site.</p>
+  <p>No resale. Do not sell the files, bundle them into paid packs or apps, or redistribute the archive in bulk.</p>
+  <p>The artwork is AI-generated and depicts invented scenes only. Do not present a wallpaper as a photograph of a real place or person. Prompts are published for reference and you may reuse them.</p>
+  <p>Files are provided as they are, without warranty.</p>
+  {isFilled(site.contact) && <p>Takedown requests: <a href={`mailto:${site.contact}`}>{site.contact}</a>, with the plate number.</p>}
+</Legal>

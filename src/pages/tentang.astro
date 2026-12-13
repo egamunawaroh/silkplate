@@ -1,0 +1,22 @@
+---
+import Legal from '../components/Legal.astro';
+import { site } from '../../site.config';
+import { allWalls, plural, sharedDims, isFilled } from '../lib/walls';
+const all = await allWalls();
+const dims = await sharedDims();
+const formats = [...new Set(all.map((e) => e.data.format.toUpperCase()))].join(', ');
+const models = [...new Set(all.map((e) => e.data.model))].join(', ');
+const names = site.categories.map((c) => c.title);
+---
+<Legal
+  title={`About the archive · ${site.name}`}
+  description={`How the ${site.name} phone wallpapers are made: AI-generated with ${models}, prompts published, free for personal use.`}
+  heading="About the archive"
+  current="tentang"
+>
+  <p>{site.name} is an archive of {plural(all.length, 'AI-generated phone wallpaper')} in {site.categories.length} chapters: {names.slice(0, -1).join(', ')} and {names.at(-1)}, framed for a 9:16 lock screen.</p>
+  <p>Every image is generated with {models} from a written prompt{dims ? ` and published as a ${dims} ${formats} file` : ''}. The prompt is printed beside its plate, so the process stays visible and you can copy it.</p>
+  <p>All subjects are fictional adults. No wallpaper is based on a photograph of a real person. Images are generated, not photographed, so small artefacts can appear on close inspection.</p>
+  {isFilled(site.contact) && <p>Contact and takedown requests: <a href={`mailto:${site.contact}`}>{site.contact}</a>. If a wallpaper resembles a real person or breaks these rules, write with the plate number and it will be reviewed and removed.</p>}
+  <p>Each plate page states the pixel dimensions, the file size in KB and the dominant palette color before you download. There are no accounts, no download counters and no ratings here.</p>
+</Legal>

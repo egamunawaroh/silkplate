@@ -1,0 +1,221 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import WallCard from '../../components/WallCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import Icon from '../../components/Icon.astro';
+import { site } from '../../../site.config';
+import { allWalls, inCategory, similarWalls, categoryOf, kb, dims, plural, plateNo, plateNote, cleanPrompt } from '../../lib/walls';
+
+export async function getStaticPaths() {
+  const items = await allWalls();
+  return items.map((e) => ({ params: { slug: e.id }, props: { id: e.id } }));
+}
+const { id } = Astro.props;
+const all = await allWalls();
+const entry = all.find((e) => e.id === id)!;
+const d = entry.data;
+const cat = categoryOf(d.category);
+const origin = Astro.site ?? Astro.url;
+const abs = (p: string) => new URL(p, origin).href;
+
+// Unduhan = file asli dari src/content/wall (format dan ukuran sama dengan yang tertulis).
+const fileHref = d.cover.src;
+const fileName = `${site.name.toLowerCase().replace(/\s+/g, '-')}-${id}.${d.format}`;
+const og = await getImage({ src: d.cover, width: 1080, format: 'jpeg' });
+const thumb = await getImage({ src: d.cover, width: 360, format: 'webp' });
+
+// 4 serupa: tag, kategori, dan warna paling dekat. Panah prev/next tetap urutan kategori, berputar di ujung.
+const seq = await inCategory(d.category);
+const idx = seq.findIndex((e) => e.id === id);
+const nextN = (k: number) => seq[(idx + k + seq.length) % seq.length];
+const strip = await similarWalls(entry, 4);
+const prev = seq.length > 1 ? nextN(-1) : null;
+const next = seq.length > 1 ? nextN(1) : null;
+
+const pageUrl = abs(`/wall/${id}/`);
+const pinHref = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(pageUrl)}&media=${encodeURIComponent(abs(og.src))}&description=${encodeURIComponent(`${d.title} · ${site.name} phone wallpaper, ${dims(entry)}`)}`;
+const dateIso = d.date.toISOString();
+const dateShown = dateIso.slice(0, 10);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    name: d.title,
+    description: d.alt,
+    contentUrl: abs(fileHref),
+    thumbnailUrl: abs(og.src),
+    encodingFormat: `image/${d.format}`,
+    width: d.width,
+    height: d.height,
+    datePublished: dateIso,
+    creditText: site.name,
+    license: abs('/syarat/'),
+    acquireLicensePage: abs('/syarat/'),
+    creator: { '@type': 'Organization', name: site.name },
+    keywords: d.tags.join(', '),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: site.name, item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: cat.title, item: abs(`/${cat.slug}/`) },
+      { '@type': 'ListItem', position: 3, name: d.title, item: pageUrl },
+    ],
+  },
+];
+---
+<Base
+  title={`${d.title} · ${cat.title} phone wallpaper · ${site.name}`}
+  description={`${d.alt}. ${dims(entry)}, 9:16, ${kb(d.bytes)} ${d.format.toUpperCase()}. AI-generated, free for personal use.`}
+  jsonLd={jsonLd}
+  image={og.src}
+  current={cat.slug}
+  ogType="article"
+>
+  <article class="wrap detail" aria-labelledby="h-det" data-pagefind-body data-pagefind-meta={`image:${thumb.src}`}>
+    <header class="d-head">
+      <p class="kick" data-pagefind-ignore>{plateNo(entry)} · <a href={`/${cat.slug}/`}>{cat.title}</a></p>
+      <h1 id="h-det" class="d-h1">{d.title}</h1>
+    </header>
+
+    <figure class="d-plate">
+      <div class="frame frame-d" style={`background-color: ${d.palette}`} data-plate>
+        <Image src={d.cover} alt={d.alt} widths={[232, 320, 396, 464, 640, 792]} sizes="(max-width: 759px) 232px, (max-width: 1099px) 320px, 396px" loading="eager" fetchpriority="high" />
+        <div class="lock" role="img" aria-label="Lock screen preview with clock at 09:41" data-pagefind-ignore>
+          <div class="lock-date" data-lock-date>Saturday 12 December</div>
+          <div class="lock-time">09:41</div>
+          <span class="lock-dot l"></span><span class="lock-dot r"></span>
+          <div class="lock-bar"></div>
+        </div>
+      </div>
+    </figure>
+
+    <div class="d-lock" data-pagefind-ignore>
+      <p class="kick d-lock-kick">Lock-screen framing preview</p>
+      <div>
+        <div class="seg" role="group" aria-label="Lock-screen framing preview" data-seg>
+          <button type="button" class="segb" aria-pressed="true" data-view="clean">Clean frame</button>
+          <button type="button" class="segb" aria-pressed="false" data-view="lock">Lock screen</button>
+        </div>
+        <p class="lock-cap" data-lock-cap>Preview only. The clock, date and home bar are not part of the file.</p>
+      </div>
+    </div>
+    <p class="lock-cap lock-cap-m" data-lock-cap>Preview only. The clock, date and home bar are not part of the file.</p>
+
+    <div class="d-act" data-pagefind-ignore>
+      <a class="cta" data-primary-cta href={fileHref} download={fileName} aria-label={`Download wallpaper: ${d.title}, ${dims(entry)}, ${d.format.toUpperCase()}`}>
+        <Icon name="download" /><span>Download wallpaper</span>
+      </a>
+      <a class="ghost" href={pinHref} target="_blank" rel="noopener noreferrer">Save to Pinterest<span class="sr-only"> (opens Pinterest in a new tab)</span></a>
+      <p class="status">Direct {d.format.toUpperCase()} file. No account, no sign-up.</p>
+    </div>
+
+    <div class="d-specs" data-pagefind-ignore>
+      <table class="spt">
+        <tbody>
+          <tr><th scope="row">Dimensions</th><td>{dims(entry)}</td></tr>
+          <tr><th scope="row">File size</th><td>{kb(d.bytes)}</td></tr>
+          <tr><th scope="row">Format</th><td>{d.format.toUpperCase()}</td></tr>
+          <tr><th scope="row">Date</th><td><time datetime={dateIso}>{dateShown}</time></td></tr>
+          <tr><th scope="row">Model</th><td>{d.model}</td></tr>
+          <tr><th scope="row">Palette</th><td><span class="swatch" style={`background: ${d.palette}`} aria-hidden="true"></span>{d.palette}</td></tr>
+        </tbody>
+      </table>
+      <p class="disclose">AI-generated{site.adult ? ' · 18+' : ''} · Free for personal use. The subject is fictional; no real person is depicted.</p>
+    </div>
+
+    <div class="d-more">
+      <nav aria-label="Tags">
+        <p class="kick" data-pagefind-ignore>Tags</p>
+        <div class="pills">
+          {d.tags.map((t) => <a class="pill" href={`/tag/${t}/`}>{t}</a>)}
+        </div>
+      </nav>
+      <section class="prompt" aria-label="Prompt specimen">
+        <p class="kick" data-pagefind-ignore>Prompt specimen · {d.model}</p>
+        <p id="prompt" class="prompt-text">{cleanPrompt(entry)}</p>
+        <div class="prompt-row" data-pagefind-ignore>
+          <button type="button" class="ghost" data-copy="prompt">Copy prompt</button>
+          <p class="status" role="status" data-copy-status>One tap copies the exact prompt text.</p>
+        </div>
+      </section>
+    </div>
+
+    <AdSlot zone="detail-side" class="d-ad1" />
+  </article>
+
+  <section class="wrap after" aria-labelledby="h-sim">
+    <AdSlot zone="detail-bottom" />
+    {strip.length > 0 && prev && next && (
+      <>
+        <div class="sec-head">
+          <div>
+            <p class="kick">Continue</p>
+            <h2 id="h-sim" class="h2">Similar plates</h2>
+          </div>
+          <div class="nextprev">
+            <a class="pgb fit" href={`/wall/${prev.id}/`} rel="prev">Previous plate · {plateNo(prev)}</a>
+            <a class="pgb fit" href={`/wall/${next.id}/`} rel="next">Next plate · {plateNo(next)}</a>
+          </div>
+        </div>
+        <div class="grid">
+          {strip.map((e) => <WallCard entry={e} sizes="(max-width: 759px) 46vw, (max-width: 1099px) 22vw, 204px" />)}
+          <div class="cont">
+            <p class="kick">Keep going</p>
+            <a class="tlink" href={`/${cat.slug}/`}>All of {cat.title} · {plural(seq.length, 'wallpaper')}</a>
+            <p class="status" data-discreet-status aria-live="polite"></p>
+          </div>
+        </div>
+      </>
+    )}
+  </section>
+</Base>
+
+<script>
+  // Lock-Screen Preview: tanpa JS segmen disembunyikan (noscript di Base) dan plate tampil bersih.
+  const plate = document.querySelector<HTMLElement>('[data-plate]');
+  const seg = document.querySelector<HTMLElement>('[data-seg]');
+  if (plate && seg) {
+    const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const dateEl = plate.querySelector<HTMLElement>('[data-lock-date]');
+    if (dateEl) dateEl.textContent = today;
+    plate.querySelector('.lock')?.setAttribute('aria-label', `Lock screen preview. 09:41, ${today}.`);
+    const buttons = seg.querySelectorAll<HTMLButtonElement>('button[data-view]');
+    for (const b of buttons) {
+      b.addEventListener('click', () => {
+        plate.dataset.lock = b.dataset.view === 'lock' ? 'on' : 'off';
+        for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
+      });
+    }
+  }
+
+  // Copy prompt: "Copied" 1500 ms; bila clipboard ditolak, teks diseleksi dan status memberi tahu cara menyalin.
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const field = document.getElementById(btn.dataset.copy!);
+    const status = btn.parentElement?.querySelector<HTMLElement>('[data-copy-status]');
+    let timer = 0;
+    btn.addEventListener('click', async () => {
+      if (!field) return;
+      try {
+        await navigator.clipboard.writeText(field.textContent ?? '');
+        btn.textContent = 'Copied';
+        if (status) status.textContent = 'Prompt copied to clipboard.';
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          btn.textContent = 'Copy prompt';
+          if (status) status.textContent = 'One tap copies the exact prompt text.';
+        }, 1500);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(field);
+        const sel = getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        if (status) status.textContent = /Mac|iPhone|iPad/.test(navigator.userAgent) ? 'Press Cmd+C to copy' : 'Press Ctrl+C to copy';
+      }
+    });
+  }
+</script>

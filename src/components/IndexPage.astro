@@ -1,0 +1,63 @@
+---
+// Halaman indeks bersama untuk /{kategori}/, /{kategori}/page/{n}/ dan /tag/{tag}/.
+import Base from '../layouts/Base.astro';
+import WallCard from './WallCard.astro';
+import AdSlot from './AdSlot.astro';
+import type { Wall } from '../lib/walls';
+interface Props {
+  title: string;
+  description: string;
+  /** kicker di atas H1: `Chapter I` atau `Tag index` */
+  kicker: string;
+  heading: string;
+  count: string;
+  blurb: string;
+  items: Wall[];
+  current?: string;
+  pills?: { href: string; label: string }[];
+  pillLabel?: string;
+  back?: { href: string; label: string };
+  pager?: { page: number; pages: number; href: (n: number) => string };
+  ad?: boolean;
+}
+const { title, description, kicker, heading, count, blurb, items, current, pills = [], pillLabel = 'Mood tags', back, pager, ad = false } = Astro.props;
+const sizes = '(max-width: 759px) 46vw, (max-width: 1099px) 22vw, 204px';
+---
+<Base title={title} description={description} current={current}>
+  <section class="wrap index" aria-labelledby="h-index">
+    <div class="c-head">
+      <div>
+        <p class="kick">{kicker}</p>
+        <h1 id="h-index" class="c-h1">{heading}</h1>
+      </div>
+      <div>
+        <p class="c-count">{count}</p>
+        <p class="c-blurb">{blurb}</p>
+      </div>
+    </div>
+    <div class="c-bar">
+      <nav class="pills" aria-label={pillLabel}>
+        {pills.length > 0 && <span class="kick">{pillLabel}</span>}
+        {pills.map((p) => <a class="pill" href={p.href}>{p.label}</a>)}
+        {back && <a class="tlink" href={back.href}>{back.label}</a>}
+      </nav>
+      <p class="status" data-discreet-status aria-live="polite"></p>
+    </div>
+    {items.length === 0
+      ? <p class="empty">No wallpapers here yet. Open another chapter or <a href="/cari/">search the archive</a>.</p>
+      : (
+        <div class="grid">
+          {items.slice(0, 6).map((e, i) => <WallCard entry={e} sizes={sizes} eager={i < 2} />)}
+          {ad && <AdSlot zone="index-row" />}
+          {items.slice(6).map((e) => <WallCard entry={e} sizes={sizes} />)}
+        </div>
+      )}
+    {pager && pager.pages > 1 && (
+      <nav class="pager" aria-label="Pagination">
+        {pager.page > 1 ? <a class="pgb" href={pager.href(pager.page - 1)} rel="prev">Previous</a> : <span class="pgb off" aria-hidden="true">Previous</span>}
+        <p class="pos">Page {pager.page} of {pager.pages}</p>
+        {pager.page < pager.pages ? <a class="pgb" href={pager.href(pager.page + 1)} rel="next">Next</a> : <span class="pgb off" aria-hidden="true">Next</span>}
+      </nav>
+    )}
+  </section>
+</Base>

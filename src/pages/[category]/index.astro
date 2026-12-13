@@ -1,0 +1,25 @@
+---
+import IndexPage from '../../components/IndexPage.astro';
+import { site } from '../../../site.config';
+import { inCategory, moodTags, plural } from '../../lib/walls';
+export async function getStaticPaths() {
+  return site.categories.map((c) => ({ params: { category: c.slug }, props: { cat: c } }));
+}
+const { cat } = Astro.props;
+const items = await inCategory(cat.slug);
+const pages = Math.max(1, Math.ceil(items.length / site.perPage));
+const href = (n: number) => (n === 1 ? `/${cat.slug}/` : `/${cat.slug}/page/${n}/`);
+---
+<IndexPage
+  title={`${cat.title} phone wallpapers · ${site.name}`}
+  description={`${items.length} free ${cat.title.toLowerCase()} wallpapers for phones, 9:16, AI-generated. ${cat.blurb}`}
+  kicker={`Chapter ${cat.numeral}`}
+  heading={cat.title}
+  count={pages > 1 ? `${plural(items.length, 'wallpaper')} · page 1 of ${pages}` : plural(items.length, 'wallpaper')}
+  blurb={cat.blurb}
+  items={items.slice(0, site.perPage)}
+  current={cat.slug}
+  pills={moodTags(items, 5).map((t) => ({ href: `/tag/${t}/`, label: t }))}
+  pager={{ page: 1, pages, href }}
+  ad
+/>

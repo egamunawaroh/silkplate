@@ -1,0 +1,17 @@
+---
+import Legal from '../components/Legal.astro';
+import { site } from '../../site.config';
+import { isFilled } from '../lib/walls';
+---
+<Legal
+  title={`Privacy, cookies and ads · ${site.name}`}
+  description={`What ${site.name} records when you browse and download wallpapers, how the Discreet setting is stored, and how ads use cookies.`}
+  heading="Privacy"
+  current="privasi"
+>
+  <p>{site.name} is a wallpaper archive. You can browse and download without an account. We do not ask for a name, an email address or a sign-in, and nothing on this site takes a file upload.</p>
+  <p>The Discreet setting is stored only in your browser, so the archive can remember it on your device. If storage is unavailable, it lasts for the current tab.</p>
+  <p>Server and CDN logs record IP address, user agent and requested path for basic traffic counting.</p>
+  <p>The archive is paid for by advertising. Ad networks that serve these ads may set cookies or use similar identifiers to deliver and measure them. Their own privacy policies apply. You can clear or block cookies in your browser settings.</p>
+  <p>Display ads sit in fixed frames labeled Advertisement. They never cover the gallery and are never styled as download buttons.{isFilled(site.ads.popunderSrc) && ' One ad format may open a separate browser tab when you interact with a page.'}</p>
+</Legal>

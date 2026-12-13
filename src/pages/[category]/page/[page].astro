@@ -1,0 +1,31 @@
+---
+import IndexPage from '../../../components/IndexPage.astro';
+import { site } from '../../../../site.config';
+import { inCategory, moodTags, plural } from '../../../lib/walls';
+export async function getStaticPaths() {
+  const out = [];
+  for (const c of site.categories) {
+    const items = await inCategory(c.slug);
+    const pages = Math.ceil(items.length / site.perPage);
+    for (let n = 2; n <= pages; n++) out.push({ params: { category: c.slug, page: String(n) }, props: { cat: c, n } });
+  }
+  return out;
+}
+const { cat, n } = Astro.props;
+const items = await inCategory(cat.slug);
+const pages = Math.ceil(items.length / site.perPage);
+const href = (k: number) => (k === 1 ? `/${cat.slug}/` : `/${cat.slug}/page/${k}/`);
+---
+<IndexPage
+  title={`${cat.title} phone wallpapers, page ${n} · ${site.name}`}
+  description={`Page ${n} of ${pages}: ${cat.title.toLowerCase()} wallpapers for phones, 9:16, AI-generated.`}
+  kicker={`Chapter ${cat.numeral} · Page ${n} of ${pages}`}
+  heading={cat.title}
+  count={`${plural(items.length, 'wallpaper')} · page ${n} of ${pages}`}
+  blurb={cat.blurb}
+  items={items.slice((n - 1) * site.perPage, n * site.perPage)}
+  current={cat.slug}
+  pills={moodTags(items, 5).map((t) => ({ href: `/tag/${t}/`, label: t }))}
+  pager={{ page: n, pages, href }}
+  ad
+/>

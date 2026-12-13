@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../../site.config';
+import { allWalls, moodTags, plural } from '../lib/walls';
+const all = await allWalls();
+const tags = moodTags(all, 8);
+const hint = tags.slice(0, 3).join(', ');
+const per = [...new Set(site.categories.map((c) => all.filter((e) => e.data.category === c.slug).length))];
+const chapterWord = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][site.categories.length] ?? String(site.categories.length);
+---
+<Base title={`Search ${plural(all.length, 'phone wallpaper')} · ${site.name}`} description={`Search ${all.length} phone wallpapers by subject, light or mood.`} current="search">
+  <section class="wrap search" aria-labelledby="h-search" data-search>
+    <p class="kick">Archive search</p>
+    <h1 id="h-search" class="h2">Search</h1>
+    <div class="search-box">
+      <label for="q">Search by subject, light or mood</label>
+      <div class="search-area"><div id="search"></div></div>
+      <noscript><p class="empty">Search needs JavaScript. Start from a mood tag or a chapter below.</p></noscript>
+    </div>
+    <p class="search-clear" data-search-clear hidden><button type="button" class="cta">Clear search</button></p>
+    <div class="search-idle">
+      <p class="s-count">{plural(all.length, 'wallpaper')}</p>
+      <p class="lead">{chapterWord} chapters{per.length === 1 ? `, ${plural(per[0], 'wallpaper')} each` : ''}. Start with a mood tag or open a chapter.</p>
+      <nav class="pills" aria-label="Mood tags">
+        <span class="kick">Mood tags</span>
+        {tags.map((t) => <a class="pill" href={`/tag/${t}/`}>{t}</a>)}
+      </nav>
+      <nav class="pills" aria-label="Chapters">
+        <span class="kick">Chapters</span>
+        {site.categories.map((c) => <a class="pill" href={`/${c.slug}/`}>{c.title}</a>)}
+      </nav>
+    </div>
+  </section>
+  <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  <script is:inline src="/pagefind/pagefind-ui.js"></script>
+  <script is:inline define:vars={{ hint }}>
+    window.addEventListener('DOMContentLoaded', () => {
+      new window.PagefindUI({
+        element: '#search',
+        showSubResults: false,
+        pageSize: 24,
+        resetStyles: false,
+        translations: {
+          placeholder: hint,
+          clear_search: 'Clear',
+          one_result: '[COUNT] wallpaper for “[SEARCH_TERM]”',
+          many_results: '[COUNT] wallpapers for “[SEARCH_TERM]”',
+          zero_results: 'No wallpapers found for “[SEARCH_TERM]”',
+        },
+      });
+      const root = document.querySelector('[data-search]');
+      const inp = document.querySelector('#search .pagefind-ui__search-input');
+      if (inp) inp.id = 'q';
+      // State kosong: pesan + tombol "Clear search" + pil tag dan chapter tetap tampil.
+      const clear = document.querySelector('[data-search-clear]');
+      const sync = () => {
+        const msg = document.querySelector('#search .pagefind-ui__message');
+        const empty = !!inp && inp.value.trim() !== '' && !!msg && /^No wallpapers found/.test(msg.textContent || '');
+        root.classList.toggle('is-empty', empty);
+        if (clear) clear.hidden = !empty;
+      };
+      new MutationObserver(sync).observe(document.getElementById('search'), { childList: true, subtree: true, characterData: true });
+      if (clear) clear.querySelector('button').addEventListener('click', () => {
+        const b = document.querySelector('#search .pagefind-ui__search-clear');
+        if (b) b.click();
+        if (inp) inp.focus();
+      });
+    });
+  </script>
+</Base>

@@ -1,0 +1,11 @@
+---
+// Ikon garis tunggal, stroke 1.6. Dekoratif: selalu aria-hidden.
+interface Props { name: 'download' | 'prev' | 'next'; size?: number; }
+const { name, size = 18 } = Astro.props;
+const paths = {
+  download: 'M9 2v10M4.5 8 9 12.5 13.5 8M3 15.5h12',
+  prev: 'M11 3 6 9l5 6',
+  next: 'm7 3 5 6-5 6',
+};
+---
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d={paths[name]} /></svg>

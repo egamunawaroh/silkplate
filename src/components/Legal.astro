@@ -1,0 +1,26 @@
+---
+// Kerangka halaman legal: kolom tautan kiri, prosa maksimum 680 px, kembali ke arsip.
+import Base from '../layouts/Base.astro';
+interface Props { title: string; description: string; heading: string; current: 'tentang' | 'privasi' | 'syarat'; }
+const { title, description, heading, current } = Astro.props;
+const tabs = [
+  { key: 'tentang', href: '/tentang/', label: 'About' },
+  { key: 'privasi', href: '/privasi/', label: 'Privacy' },
+  { key: 'syarat', href: '/syarat/', label: 'Terms' },
+];
+---
+<Base title={title} description={description}>
+  <section class="wrap about" aria-labelledby="h-legal">
+    <div>
+      <p class="kick">Colophon</p>
+      <nav class="tabs" aria-label="About, Privacy and Terms">
+        {tabs.map((t) => <a class="pill" href={t.href} aria-current={t.key === current ? 'page' : undefined}>{t.label}</a>)}
+      </nav>
+    </div>
+    <div class="prose">
+      <h1 id="h-legal" class="h2">{heading}</h1>
+      <slot />
+      <p class="back"><a class="cta" href="/">Return to archive</a></p>
+    </div>
+  </section>
+</Base>

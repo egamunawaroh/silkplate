@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../../site.config';
+---
+<Base title={`Page not found · ${site.name}`} description="This page does not exist.">
+  <section class="wrap notfound" aria-labelledby="h-404">
+    <p class="kick">Error 404</p>
+    <h1 id="h-404" class="h2">Page not found</h1>
+    <p class="lead">That plate moved or never existed. Go back to the archive or search it by lighting, fabric or mood.</p>
+    <div class="actions">
+      <a class="cta" href="/">Return to archive</a>
+      <a class="ghost" href="/cari/">Search the archive</a>
+    </div>
+  </section>
+</Base>

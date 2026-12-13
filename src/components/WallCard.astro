@@ -1,0 +1,27 @@
+---
+// WallCard: plate 9:16, `PL.{nomor} · {kategori}`, judul, catatan file.
+import { Image } from 'astro:assets';
+import type { Wall } from '../lib/walls';
+import { plateNo, plateNote, categoryOf } from '../lib/walls';
+interface Props {
+  entry: Wall;
+  /** lebar tampil terbesar dalam px, untuk srcset */
+  max?: number;
+  sizes: string;
+  class?: string;
+  eager?: boolean;
+}
+const { entry, max = 204, sizes, class: cls = '', eager = false } = Astro.props;
+const d = entry.data;
+const widths = [...new Set([Math.round(max / 2), max, max * 2].map((w) => Math.min(w, d.width)))];
+---
+<a class:list={['card', 'blurme', cls]} href={`/wall/${entry.id}/`}>
+  <span class="frame" style={`background-color: ${d.palette}`}>
+    <Image class="art" src={d.cover} alt={d.alt} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  </span>
+  <span class="cap">
+    <span class="plno">{plateNo(entry)} · {categoryOf(d.category).title}</span>
+    <span class="ttl">{d.title}</span>
+    <span class="note">{plateNote(entry)}</span>
+  </span>
+</a>

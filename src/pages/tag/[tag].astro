@@ -1,0 +1,28 @@
+---
+import IndexPage from '../../components/IndexPage.astro';
+import { site } from '../../../site.config';
+import { allWalls, topTags, plural, categoryOf } from '../../lib/walls';
+export async function getStaticPaths() {
+  const all = await allWalls();
+  const tags = [...new Set(all.flatMap((e) => e.data.tags))].sort();
+  return tags.map((tag) => ({ params: { tag }, props: { tag } }));
+}
+const { tag } = Astro.props;
+const all = await allWalls();
+const items = all.filter((e) => e.data.tags.includes(tag));
+const cats = [...new Set(items.map((e) => e.data.category))].map((s) => categoryOf(s).title);
+const related = topTags(items, 6).filter((t) => t !== tag).slice(0, 5);
+---
+<IndexPage
+  title={`Tagged ${tag} · ${plural(items.length, 'phone wallpaper')} · ${site.name}`}
+  description={`${plural(items.length, 'phone wallpaper')} tagged ${tag}, 9:16, free for personal use.`}
+  kicker="Tag index"
+  heading={tag.charAt(0).toUpperCase() + tag.slice(1)}
+  count={`${plural(items.length, 'wallpaper')} · ${cats.join(', ')}`}
+  blurb={`Every plate in the archive tagged ${tag}.`}
+  items={items}
+  pills={related.map((t) => ({ href: `/tag/${t}/`, label: t }))}
+  pillLabel="Related tags"
+  back={{ href: '/cari/', label: 'All tags and chapters' }}
+  ad
+/>
